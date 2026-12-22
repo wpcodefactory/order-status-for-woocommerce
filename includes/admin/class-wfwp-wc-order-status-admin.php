@@ -2,7 +2,7 @@
 /**
  * Order Status for WooCommerce - Admin Class
  *
- * @version 2.0.0
+ * @version 2.0.2
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 	/**
 	 * WFWP_WC_Order_Status_Admin class.
 	 *
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 * @since   1.0.0
 	 */
 	class WFWP_WC_Order_Status_Admin {
@@ -725,12 +725,10 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Save meta box.
 		 *
-		 * @version 2.0.0
+		 * @version 2.0.2
 		 * @since   1.0.0
 		 *
 		 * @param int $post_id Post ID.
-		 *
-		 * @todo (v2.0.0) sanitize: double-check?
 		 */
 		public function save_meta_box( $post_id ) {
 			if (
@@ -757,7 +755,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 						'_' . $option['id'],
 						(
 							isset( $_POST[ $option['id'] ] ) ?
-							sanitize_textarea_field( wp_unslash( $_POST[ $option['id'] ] ) ) :
+							wp_kses_post( wp_unslash( $_POST[ $option['id'] ] ) ) :
 							$option['default']
 						)
 					);
