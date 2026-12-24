@@ -2,11 +2,11 @@
 Contributors: wpcodefactory, anbinder, karzin, omardabbas
 Tags: woocommerce, status, order status, custom order status, ecommerce
 Tested up to: 7.2
-Stable tag: 2.0.2
+Stable tag: 2.1.0
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
-Manage order statuses in WooCommerce. Beautifully.
+Add custom order statuses to WooCommerce: colors, icons, bulk actions, reports and a status for each payment method.
 
 == Description ==
 
@@ -16,16 +16,21 @@ Manage order statuses in WooCommerce. Beautifully.
 
 You can add any number of statuses and for *each status* you can set:
 
-* **Styling options** - status text color, background color.
+* **Styling options** - status text color, background color, with a live preview.
 * **General options** - add status to order bulk actions, add status to reports.
 * **Action buttons options** - icon, icon color & background color, add status to order list action buttons and/or admin order preview action buttons.
 * **Order options** - is order editable, is order paid, is order valid for payment, download permissions, etc.
 
-You can also change **order status sorting**, including the default WooCommerce order statuses.
+You can also:
+
+* Choose the **first status of a new order by payment method**, for example "Awaiting transfer" for bank transfers. Stock and the usual WooCommerce emails keep working.
+* Change **order status sorting**, including the default WooCommerce order statuses.
+* See the color, the slug and the **number of orders** of each status in one list.
+* **Delete a status safely**: its orders are moved to the status you choose.
 
 ### &#127942; Premium Version ###
 
-[Additional Custom Order Status for WooCommerce Pro](https://wpfactory.com/item/order-status-for-woocommerce/) version also has an option to send **emails** on custom order status change. For each custom status email you can set: email address, subject, heading and content.
+[Additional Custom Order Status for WooCommerce Pro](https://wpfactory.com/item/order-status-for-woocommerce/) version also has an option to send **emails** on custom order status change. For each custom status email you can set: email address, subject, heading and content. It can also **take or give back stock** when an order gets a status.
 
 ### &#128472; Feedback ###
 
@@ -40,9 +45,33 @@ You can also change **order status sorting**, including the default WooCommerce 
 
 1. Upload the entire plugin folder to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the "Plugins" menu in WordPress.
-3. Start by visiting plugin settings at "WooCommerce > Order Status".
+3. Start by adding your statuses in "WooCommerce > Order Status". Settings are in "WPFactory > Order Status".
 
 == Changelog ==
+
+= 2.1.0 - 24/12/2026 =
+* Feature - "Payment Methods" section added: status of new orders by payment method.
+* Feature - Statuses list - "Preview", "Slug" and "Orders" columns added.
+* Feature - Pro - Order Options - "Stock" option added (defaults to "No change").
+* Feature - Pro - Emails - "Keep line breaks in the content" option added (disabled for existing statuses).
+* Fix - Reports - Custom statuses are no longer added to the refunds queries.
+* Fix - "Is order valid for payment" - Order status is now updated after the payment.
+* Fix - Sorting - Each list now uses its own custom sorting.
+* Fix - Statuses with non-Latin titles, with titles that start with a number, and with long similar titles.
+* Fix - Statuses can be moved to trash.
+* Fix - Values with quotes and backslashes are saved and shown correctly.
+* Fix - Email settings are no longer reset when a status is saved in the free version.
+* Fix - Emails - `{order_date}` placeholder now uses the shop time zone.
+* Dev - Security - "Manage WooCommerce" capability is required to create and edit statuses.
+* Dev - Security - Shortcodes in the order data are no longer processed in emails.
+* Dev - Security - Delete links work for order statuses only; nonce is checked for each status.
+* Dev - Delete status - Number of orders is shown; orders can be moved to any status, in small groups.
+* Dev - New "On hold" and "Pending payment" overrides are editable by default.
+* Dev - Admin settings restyled. All settings are in the same place.
+* Dev - Admin settings - New header with the version, links to the documentation and support, and the sections as tabs.
+* Dev - WPFactory Cross-Selling - Library updated (to v1.2.4).
+* Dev - WPFactory Key Manager - Library updated (to v1.1.2).
+* Dev - Code refactoring.
 
 = 2.0.2 - 22/12/2026 =
 * Fix - Admin meta box saving fixed.
@@ -166,7 +195,7 @@ You can also change **order status sorting**, including the default WooCommerce 
 * Dev - Order Options - 'Set order "date paid" on status update' option added.
 * Dev - "WooCommerce > Settings > Order Status" settings section added for global options.
 * Dev - "Order status sorting" option added.
-* Dev – "High-Performance Order Storage (HPOS)" compatibility.
+* Dev - "High-Performance Order Storage (HPOS)" compatibility.
 * Dev - Admin settings descriptions updated.
 
 = 1.3.0 - 06/06/2023 =

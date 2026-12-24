@@ -2,7 +2,7 @@
 /**
  * Order Status for WooCommerce - Main Class
  *
- * @version 2.0.0
+ * @version 2.1.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status' ) ) :
 	/**
 	 * Main WFWP_WC_Order_Status class.
 	 *
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 * @since   1.0.0
 	 */
 	final class WFWP_WC_Order_Status {
@@ -155,6 +155,9 @@ if ( ! class_exists( 'WFWP_WC_Order_Status' ) ) :
 
 			// Core.
 			$this->core = require_once plugin_dir_path( __FILE__ ) . 'class-wfwp-wc-order-status-core.php';
+
+			// Status by payment method.
+			require_once plugin_dir_path( __FILE__ ) . 'class-wfwp-wc-order-status-payment-methods.php';
 		}
 
 		/**
@@ -290,6 +293,66 @@ if ( ! class_exists( 'WFWP_WC_Order_Status' ) ) :
 		 */
 		public function version_updated() {
 			update_option( 'wfwp_wc_order_status_version', $this->version );
+		}
+
+		/**
+		 * Enqueue the style of the plugin's own pages.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 */
+		public function enqueue_light_style() {
+			$min = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min' );
+			wp_enqueue_style(
+				'wfwp-wcos-light',
+				$this->plugin_url() . '/assets/css/wfwp-wcos-light' . $min . '.css',
+				array(),
+				$this->version . '.' . filemtime( $this->plugin_path() . '/assets/css/wfwp-wcos-light' . $min . '.css' ) // Caches must not serve an older file.
+			);
+		}
+
+		/**
+		 * Output the bar at the top of the plugin's pages: logo, name, version, links and, on the settings page, the sections.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array  $tabs    Sections (ID => title). Without them, the plugin name is a link to the settings.
+		 * @param string $current Current section ID.
+		 */
+		public function output_header( $tabs = array(), $current = '' ) {
+			$name = __( 'Additional Custom Order Status for WooCommerce', 'order-status-for-woocommerce' );
+			$url  = admin_url( 'admin.php?page=wc-settings&tab=wfwp_wc_order_status' );
+			// The first class is used by the script of the "WPFactory" menu.
+			?>
+			<div class="wpfam-woocommerce-layout__header wfwp-wcos-header<?php echo ( count( $tabs ) > 1 ? ' has-tabs' : '' ); ?>">
+				<img src="<?php echo esc_url( $this->plugin_url() . '/assets/images/icon.svg' ); ?>" alt="" width="40" height="40">
+				<div class="wfwp-wcos-header__name">
+					<?php if ( $tabs ) : ?>
+						<h1><?php echo esc_html( $name ); ?></h1>
+					<?php else : ?>
+						<a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $name ); ?></a>
+					<?php endif; ?>
+					<span>
+						<?php
+						/* Translators: %s: Version number. */
+						echo esc_html( sprintf( __( 'Version %s', 'order-status-for-woocommerce' ), $this->version ) );
+						?>
+					</span>
+				</div>
+				<div class="wfwp-wcos-header__links">
+					<a href="https://wpfactory.com/docs/custom-order-status/" target="_blank"><?php esc_html_e( 'Documentation', 'order-status-for-woocommerce' ); ?></a>
+					<a href="https://wpfactory.com/contact-us/" target="_blank"><?php esc_html_e( 'Support', 'order-status-for-woocommerce' ); ?></a>
+				</div>
+				<?php if ( count( $tabs ) > 1 ) : ?>
+					<nav class="wfwp-wcos-header__tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'order-status-for-woocommerce' ); ?>">
+						<?php foreach ( $tabs as $id => $title ) : ?>
+							<a href="<?php echo esc_url( $url . '&section=' . sanitize_title( $id ) ); ?>"<?php echo ( (string) $id === (string) $current ? ' class="current" aria-current="page"' : '' ); ?>><?php echo esc_html( $title ); ?></a>
+						<?php endforeach; ?>
+					</nav>
+				<?php endif; ?>
+			</div>
+			<?php
 		}
 
 		/**

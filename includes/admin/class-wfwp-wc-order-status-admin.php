@@ -2,7 +2,7 @@
 /**
  * Order Status for WooCommerce - Admin Class
  *
- * @version 2.0.2
+ * @version 2.1.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 	/**
 	 * WFWP_WC_Order_Status_Admin class.
 	 *
-	 * @version 2.0.2
+	 * @version 2.1.0
 	 * @since   1.0.0
 	 */
 	class WFWP_WC_Order_Status_Admin {
@@ -35,7 +35,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Constructor.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @todo (feature) editable slug - if slug is changed, change all orders to new status (or make it editable at least in draft)
@@ -54,9 +54,16 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 			add_action( 'add_meta_boxes', array( $this, 'add_meta_box' ) );
 			add_action( 'save_post_wfwp_wc_order_status', array( $this, 'save_meta_box' ), PHP_INT_MAX );
 
-			add_filter( 'wp_insert_post_data', array( $this, 'on_insert_post_data' ), PHP_INT_MAX );
+			add_filter( 'wp_insert_post_data', array( $this, 'on_insert_post_data' ), PHP_INT_MAX, 2 );
 
 			add_filter( 'admin_init', array( $this, 'delete_status' ), PHP_INT_MAX );
+			add_action( 'in_admin_header', array( $this, 'output_header' ) );
+			add_filter( 'manage_wfwp_wc_order_status_posts_columns', array( $this, 'list_columns' ) );
+			add_action( 'manage_wfwp_wc_order_status_posts_custom_column', array( $this, 'list_column' ), 10, 2 );
+			add_filter( 'views_edit-wfwp_wc_order_status', array( $this, 'list_views' ) );
+			add_filter( 'post_row_actions', array( $this, 'list_row_actions' ), PHP_INT_MAX, 2 );
+			add_filter( 'bulk_actions-edit-wfwp_wc_order_status', '__return_empty_array', PHP_INT_MAX );
+
 			add_filter( 'admin_notices', array( $this, 'delete_status_notices' ), PHP_INT_MAX );
 
 			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
@@ -65,7 +72,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Filter options.
 		 *
-		 * @version 1.9.2
+		 * @version 2.1.0
 		 * @since   1.3.0
 		 *
 		 * @param array     $options Options.
@@ -82,6 +89,11 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 
 			$status = new WFWP_WC_Shop_Order_Status( $post_id );
 			if ( $status ) {
+
+				// Orders of the default WooCommerce statuses stay where they are when the changes to the status are deleted.
+				if ( ! $status->is_override() && isset( $options['actions']['desc'], $options['actions']['fallback_desc'] ) ) {
+					$options['actions']['desc'] .= $options['actions']['fallback_desc'];
+				}
 
 				// Override.
 				if ( $status->is_override() ) {
@@ -102,6 +114,10 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 
 					if ( isset( $options['action_buttons_options'] ) ) {
 						unset( $options['action_buttons_options'] );
+					}
+
+					if ( isset( $options['order_options']['options']['stock_action'] ) ) {
+						unset( $options['order_options']['options']['stock_action'] );
 					}
 
 					if ( isset( $options['order_options']['options']['is_order_paid'] ) ) {
@@ -125,6 +141,19 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 					}
 				}
 
+				// New: nothing to delete yet.
+				if ( 'auto-draft' === get_post_status( $post_id ) ) {
+					unset( $options['actions'] );
+				}
+
+				// New.
+				if (
+					'auto-draft' === get_post_status( $post_id ) &&
+					isset( $options['email_options']['options']['email_line_breaks'] )
+				) {
+					$options['email_options']['options']['email_line_breaks']['default'] = 'yes';
+				}
+
 				// Draft.
 				if ( 'draft' === get_post_status( $post_id ) ) {
 					if ( isset( $options['main_data']['desc'] ) ) {
@@ -139,9 +168,44 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		}
 
 		/**
+		 * Mark the sections that are available in the Pro version only.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array $options Options.
+		 *
+		 * @return array
+		 */
+		public function mark_pro_sections( $options ) {
+			foreach ( $options as $section_id => $section ) {
+				if ( empty( $section['options'] ) || array_filter( $section['options'], array( $this, 'is_unlocked' ) ) ) {
+					continue;
+				}
+				$options[ $section_id ]['is_pro'] = true;
+				$options[ $section_id ]['title'] .= ' <span class="wfwp-wcos-pro-badge">' . esc_html__( 'Pro', 'order-status-for-woocommerce' ) . '</span>';
+			}
+			return $options;
+		}
+
+		/**
+		 * Is the option not locked.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array $option Option.
+		 *
+		 * @return bool
+		 */
+		public function is_unlocked( $option ) {
+			return ! $this->is_locked( $option );
+		}
+
+		/**
 		 * Get options.
 		 *
-		 * @version 1.8.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @param int|false $post_id Post ID.
@@ -152,6 +216,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 			if ( ! isset( $this->options ) ) {
 				$this->options = require_once plugin_dir_path( __FILE__ ) . 'wfwp-wc-order-status-options.php';
 				$this->options = $this->filter_options( $this->options, $post_id );
+				$this->options = $this->mark_pro_sections( $this->options );
 			}
 			return $this->options;
 		}
@@ -189,10 +254,9 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Delete status notices.
 		 *
-		 * @version 1.7.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
-		 * @todo (dev) retrieve fallback status title (instead of slug)
 		 */
 		public function delete_status_notices() {
 			// phpcs:disable WordPress.Security.NonceVerification.Recommended
@@ -214,7 +278,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 				$_GET['wfwp_wcos_delete_fallback_status']
 			) ) {
 				$status_title    = sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_delete_fallback_finished'] ) );
-				$orders_updated  = sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_delete_fallback_orders_updated'] ) );
+				$orders_updated  = absint( $_GET['wfwp_wcos_delete_fallback_orders_updated'] );
 				$fallback_status = sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_delete_fallback_status'] ) );
 				echo '<div class="notice notice-success is-dismissible"><p>' .
 					sprintf(
@@ -224,9 +288,9 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 					) . ' ' .
 					sprintf(
 						/* Translators: %1$s: Number of orders, %2$s: Status. */
-						esc_html__( '%1$s order(s) updated (to %2$s).', 'order-status-for-woocommerce' ),
-						esc_html( $orders_updated ),
-						esc_html( $fallback_status )
+						esc_html( _n( '%1$s order moved to "%2$s".', '%1$s orders moved to "%2$s".', $orders_updated, 'order-status-for-woocommerce' ) ),
+						esc_html( number_format_i18n( $orders_updated ) ),
+						esc_html( wc_get_order_status_name( $fallback_status ) )
 					) .
 				'</p></div>';
 			}
@@ -237,11 +301,10 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Delete status.
 		 *
-		 * @version 1.7.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @todo (feature) add option to temporary remove emails (and possibly other triggers) on fallback status
-		 * @todo (feature) customizable "fallback status"
 		 */
 		public function delete_status() {
 			if (
@@ -250,14 +313,14 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 			) {
 				if (
 					! isset( $_GET['wfwp_wcos_nonce'] ) ||
-					! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_nonce'] ) ), 'delete' )
+					! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_nonce'] ) ), 'delete_' . absint( $_GET['wfwp_wcos_delete'] ) )
 				) {
 					wp_die( esc_html__( 'Security check (nonce not verified).', 'order-status-for-woocommerce' ) );
 				}
-				$post_id = sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_delete'] ) );
+				$post_id = $this->get_deletable_post_id( absint( $_GET['wfwp_wcos_delete'] ) );
 				$status  = new WFWP_WC_Shop_Order_Status( $post_id );
 				wp_delete_post( $post_id, true );
-				wp_safe_redirect( admin_url( 'edit.php?post_type=wfwp_wc_order_status&wfwp_wcos_delete_finished=' . $status->title ) );
+				wp_safe_redirect( admin_url( 'edit.php?post_type=wfwp_wc_order_status&wfwp_wcos_delete_finished=' . rawurlencode( $status->title ) ) );
 				exit;
 			}
 			if (
@@ -266,38 +329,62 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 			) {
 				if (
 					! isset( $_GET['wfwp_wcos_nonce'] ) ||
-					! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_nonce'] ) ), 'delete_fallback' )
+					! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_nonce'] ) ), 'delete_fallback_' . absint( $_GET['wfwp_wcos_delete_fallback'] ) )
 				) {
 					wp_die( esc_html__( 'Security check (nonce not verified).', 'order-status-for-woocommerce' ) );
 				}
-				$post_id         = sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_delete_fallback'] ) );
+				$post_id         = $this->get_deletable_post_id( absint( $_GET['wfwp_wcos_delete_fallback'] ) );
 				$status          = new WFWP_WC_Shop_Order_Status( $post_id );
 				$fallback_status = sanitize_text_field( wp_unslash( $_GET['wfwp_wcos_delete_fallback_status'] ) );
-				$orders          = wc_get_orders(
-					array(
-						'limit'  => -1,
-						'status' => $status->slug,
-						'type'   => 'shop_order',
-					)
-				);
-				foreach ( $orders as $order ) {
-					$order->update_status(
-						$fallback_status,
-						sprintf(
-						/* Translators: %s: Status title. */
-							__( 'Custom order status (%s) deleted.', 'order-status-for-woocommerce' ),
-							$status->title
+				if ( $fallback_status === $status->slug || ! wc_is_order_status( 'wc-' . $fallback_status ) ) {
+					wp_die( esc_html__( 'Please choose another status for the orders.', 'order-status-for-woocommerce' ) );
+				}
+
+				// Orders are moved in small groups; the page reloads when there are many of them.
+				$orders_updated = ( isset( $_GET['wfwp_wcos_orders_updated'] ) ? absint( $_GET['wfwp_wcos_orders_updated'] ) : 0 );
+				$time_limit     = time() + 15;
+				do {
+					$moved  = 0;
+					$orders = wc_get_orders(
+						array(
+							'limit'  => 25,
+							'status' => $status->slug,
+							'type'   => 'shop_order',
 						)
 					);
+					foreach ( $orders as $order ) {
+						if (
+							$order->update_status(
+								$fallback_status,
+								sprintf(
+									/* Translators: %s: Status title. */
+									__( 'Custom order status (%s) deleted.', 'order-status-for-woocommerce' ),
+									$status->title
+								)
+							)
+						) {
+							++$moved;
+						}
+					}
+					$orders_updated += $moved;
+				} while ( $moved && time() < $time_limit );
+
+				if ( $orders ) {
+					if ( ! $moved ) {
+						wp_die( esc_html__( 'Some orders could not be moved, so the status was not deleted. Please check the WooCommerce logs.', 'order-status-for-woocommerce' ) );
+					}
+					wp_safe_redirect( add_query_arg( 'wfwp_wcos_orders_updated', $orders_updated ) );
+					exit;
 				}
+
 				wp_delete_post( $post_id, true );
 				wp_safe_redirect(
 					admin_url(
 						'edit.php' .
 						'?post_type=wfwp_wc_order_status' .
-						'&wfwp_wcos_delete_fallback_finished=' . $status->title .
-						'&wfwp_wcos_delete_fallback_orders_updated=' . count( $orders ) .
-						'&wfwp_wcos_delete_fallback_status=' . $fallback_status
+						'&wfwp_wcos_delete_fallback_finished=' . rawurlencode( $status->title ) .
+						'&wfwp_wcos_delete_fallback_orders_updated=' . $orders_updated .
+						'&wfwp_wcos_delete_fallback_status=' . rawurlencode( $fallback_status )
 					)
 				);
 				exit;
@@ -305,31 +392,102 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		}
 
 		/**
+		 * Get ID of the status to delete. Stops when it is not an order status.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param int $post_id Post ID.
+		 *
+		 * @return int
+		 */
+		public function get_deletable_post_id( $post_id ) {
+			if ( 'wfwp_wc_order_status' !== get_post_type( $post_id ) ) {
+				wp_die( esc_html__( 'This order status does not exist anymore.', 'order-status-for-woocommerce' ) );
+			}
+			return $post_id;
+		}
+
+		/**
 		 * On insert post data.
 		 *
-		 * @version 1.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
-		 * @param array $data Post data.
+		 * @param array $data    Post data.
+		 * @param array $postarr Sanitized post data, with the post ID.
 		 *
-		 * @todo (fix) are there any issues with same title slugs?
 		 * @todo (dev) re-check: publish at once (remove other post statuses)
-		 * @todo (dev) delete draft on invalid title (i.e., starts with number)?
 		 */
-		public function on_insert_post_data( $data ) {
-			if ( 'wfwp_wc_order_status' === $data['post_type'] ) {
-				$data['post_name'] = substr( $data['post_name'], 0, 17 );
-				if ( ! empty( $data['post_name'] ) ) {
-					$data['post_status'] = 'publish';
-				}
+		public function on_insert_post_data( $data, $postarr = array() ) {
+			if (
+				'wfwp_wc_order_status' === $data['post_type'] &&
+				'trash' !== $data['post_status'] &&
+				! empty( $data['post_name'] )
+			) {
+				$data['post_name']   = $this->get_status_slug(
+					$data['post_name'],
+					$data['post_title'],
+					( ! empty( $postarr['ID'] ) ? (int) $postarr['ID'] : 0 )
+				);
+				$data['post_status'] = 'publish';
 			}
 			return $data;
 		}
 
 		/**
+		 * Get status slug. WooCommerce allows 17 letters, and only Latin letters work everywhere.
+		 *
+		 * The slug of an existing status is never changed.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param string $slug    Slug made by WordPress.
+		 * @param string $title   Status title.
+		 * @param int    $post_id Post ID, zero for a new post.
+		 *
+		 * @return string
+		 */
+		public function get_status_slug( $slug, $title, $post_id ) {
+			global $wpdb;
+
+			$current = ( $post_id ? get_post( $post_id ) : null );
+			if ( $current && ( $current->post_name === $slug || 'trash' === $current->post_status ) ) {
+				return substr( $slug, 0, 17 );
+			}
+			if ( $current && 'publish' === $current->post_status && '' !== $current->post_name ) {
+				return $current->post_name;
+			}
+
+			if ( false !== strpos( $slug, '%' ) ) {
+				$slug = 'status-' . ( $post_id ? $post_id : substr( md5( $title ), 0, 6 ) );
+			} elseif ( preg_match( '/^[0-9]/', $slug ) ) {
+				$slug = 'status-' . $slug;
+			}
+
+			$base   = rtrim( substr( $slug, 0, 17 ), '-' );
+			$slug   = $base;
+			$number = 2;
+			while (
+				$wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$wpdb->prepare(
+						"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'wfwp_wc_order_status' AND post_name = %s AND ID != %d LIMIT 1",
+						$slug,
+						$post_id
+					)
+				)
+			) {
+				$suffix = '-' . $number++;
+				$slug   = substr( $base, 0, 17 - strlen( $suffix ) ) . $suffix;
+			}
+			return $slug;
+		}
+
+		/**
 		 * Hide default options.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @todo (v2.0.0) screen: double-check?
@@ -369,6 +527,10 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 				array(),
 				wfwp_wc_order_status()->version
 			);
+
+			if ( $is_custom_status_screen ) {
+				wfwp_wc_order_status()->enqueue_light_style();
+			}
 
 			$style    = '';
 			$statuses = wfwp_wc_order_status()->core->get_statuses();
@@ -437,7 +599,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Meta box callback.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @param WP_Post $post    Post object.
@@ -454,10 +616,16 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 
 			// Description.
 			if ( ! empty( $metabox['args']['section']['desc'] ) ) {
-				$html .= '<p><em>' . str_replace(
+				$html .= '<div class="wfwp-wcos-desc">' . str_replace(
 					array(
 						'%slug%',
 						'__wfwp_wcos_post_id__',
+						'%badge%',
+						'%orders%',
+						'%fallback%',
+						'%delete_nonce%',
+						'%delete_fallback_nonce%',
+						'%delete_confirm%',
 					),
 					array(
 						(
@@ -465,16 +633,22 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 							$post->post_name :
 							sanitize_title( get_the_title() )
 						),
-						get_the_ID(),
+						$post_id,
+						$this->get_badge_html( new WFWP_WC_Shop_Order_Status( $post_id ) ),
+						$this->get_orders_count_text( $post ),
+						$this->get_fallback_html( $post ),
+						wp_create_nonce( 'delete_' . $post_id ),
+						wp_create_nonce( 'delete_fallback_' . $post_id ),
+						esc_js( $this->get_delete_confirm_text( $post ) ),
 					),
 					$metabox['args']['section']['desc']
-				) . '</em></p>';
+				) . '</div>';
 			}
 
 			// Options.
 			$options = $this->get_options( $post_id );
 			if ( ! empty( $options[ $metabox['args']['id'] ]['options'] ) ) {
-				$html .= '<table class="widefat striped">';
+				$html .= '<table class="wfwp-wcos-table">';
 				foreach ( $options[ $metabox['args']['id'] ]['options'] as $option ) {
 
 					if ( 'title' === $option['type'] ) {
@@ -513,7 +687,19 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 							$option['custom_attributes'] .= ' readonly';
 						}
 
-						if ( 'select' === $option['type'] ) {
+						$aria_label = (
+							empty( $option['title'] ) ?
+							' aria-label="' . esc_attr( wp_strip_all_tags( $metabox['args']['section']['title'] ) ) . '"' :
+							''
+						);
+
+						if ( 'select' === $option['type'] && array( 'no', 'yes' ) === array_keys( $option['options'] ) ) {
+
+							// Yes or no: a switch. The hidden field sends "no" when it is off.
+							$option['type'] = 'switch';
+							$is_on          = ( 'yes' === $option_value );
+
+						} elseif ( 'select' === $option['type'] ) {
 
 							// Select.
 							if ( isset( $option['multiple'] ) ) {
@@ -551,9 +737,9 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 
 							// Input ending.
 							$input_ending = (
-								' id="' . $option['id'] . '"' .
+								' id="' . $option['id'] . '"' . $aria_label .
 								' name="' . $option['id'] . '"' .
-								' value="' . $option_value . '"' .
+								' value="' . esc_attr( $option_value ) . '"' .
 							'>' );
 							if ( isset( $option['custom_attributes'] ) ) {
 								$input_ending = ' ' . $option['custom_attributes'] . $input_ending;
@@ -565,6 +751,21 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 
 						// Field by type.
 						switch ( $option['type'] ) {
+
+							case 'switch':
+								$field_html = (
+									'<input type="hidden" name="' . $option['id'] . '" value="no"' .
+										( $this->is_locked( $option ) ? ' disabled="disabled"' : '' ) .
+									'>' .
+									'<input type="checkbox" class="wfwp-wcos-switch"' .
+										' id="' . $option['id'] . '"' .
+										' name="' . $option['id'] . '"' .
+										' value="yes"' .
+										( $is_on ? ' checked="checked"' : '' ) .
+										( $this->is_locked( $option ) ? ' disabled="disabled"' : '' ) .
+									'>'
+								);
+								break;
 
 							case 'price':
 								$field_html = '<input' .
@@ -588,11 +789,11 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 								$field_html = (
 									'<textarea' .
 										' style="' . $css . '"' .
-										' id="' . $option['id'] . '"' .
+										' id="' . $option['id'] . '"' . $aria_label .
 										' name="' . $option['id'] . '"' .
 										( isset( $option['custom_attributes'] ) ? ' ' . $option['custom_attributes'] : '' ) .
 									'>' .
-										$option_value .
+										$this->escape_textarea( $option_value ) .
 									'</textarea>'
 								);
 								break;
@@ -640,8 +841,19 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 								' <em style="font-size:small;">(' . $option['desc_tip'] . ')</em>' :
 								''
 							);
-							$html          .= '<th style="text-align:left;width:25%;">' .
-								$option['title'] . $maybe_desc_tip .
+							// The icon title has a link in it, so only the text before the link is the label.
+							$title_parts = explode( ' [<a', $option['title'], 2 );
+							$html       .= '<th scope="row">' .
+								'<label for="' . $option['id'] . '">' . $title_parts[0] . '</label>' .
+								( isset( $title_parts[1] ) ? ' [<a' . $title_parts[1] : '' ) .
+								$maybe_desc_tip .
+								(
+									$this->is_locked( $option ) && empty( $metabox['args']['section']['is_pro'] ) ?
+									' <a class="wfwp-wcos-pro-badge" target="_blank" href="https://wpfactory.com/item/order-status-for-woocommerce/">' .
+										esc_html__( 'Pro', 'order-status-for-woocommerce' ) .
+									'</a>' :
+									''
+								) .
 							'</th>';
 						}
 
@@ -653,7 +865,9 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 						}
 
 						// Field.
-						$html .= '<td>' . $field_html . '</td>';
+						$html .= '<td>' . $field_html .
+							( ! empty( $option['help'] ) ? '<p class="description">' . $option['help'] . '</p>' : '' ) .
+						'</td>';
 
 						// End row.
 						$html .= '</tr>';
@@ -680,9 +894,230 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		}
 
 		/**
+		 * Get number of orders with the status.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param WP_Post $post Post.
+		 *
+		 * @return int
+		 */
+		public function get_orders_count( $post ) {
+			return ( 'publish' === $post->post_status ? (int) wc_orders_count( $post->post_name, 'shop_order' ) : 0 );
+		}
+
+		/**
+		 * Get orders count text.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param WP_Post $post Post.
+		 *
+		 * @return string
+		 */
+		public function get_orders_count_text( $post ) {
+			$count = $this->get_orders_count( $post );
+			return sprintf(
+				/* Translators: %s: Number of orders. */
+				_n( '%s order has this status.', '%s orders have this status.', $count, 'order-status-for-woocommerce' ),
+				number_format_i18n( $count )
+			);
+		}
+
+		/**
+		 * Get delete confirm text.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param WP_Post $post Post.
+		 *
+		 * @return string
+		 */
+		public function get_delete_confirm_text( $post ) {
+			$status = new WFWP_WC_Shop_Order_Status( $post->ID );
+			$count  = $this->get_orders_count( $post );
+			return (
+				$count && ! $status->is_override() ?
+				$this->get_orders_count_text( $post ) . ' ' .
+					__( 'They will not be shown in the orders list after you delete it. Use "Delete status with fallback" to move them first. Delete anyway?', 'order-status-for-woocommerce' ) :
+				__( 'Are you sure?', 'order-status-for-woocommerce' )
+			);
+		}
+
+		/**
+		 * Get fallback status select.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param WP_Post $post Post.
+		 *
+		 * @return string
+		 */
+		public function get_fallback_html( $post ) {
+			$html = '';
+			foreach ( wc_get_order_statuses() as $key => $title ) {
+				$key = ( 0 === strpos( $key, 'wc-' ) ? substr( $key, 3 ) : $key );
+				if ( $key !== $post->post_name ) {
+					$html .= '<option value="' . esc_attr( $key ) . '"' . selected( $key, 'on-hold', false ) . '>' . esc_html( $title ) . '</option>';
+				}
+			}
+			return '<label for="wfwp_wcos_fallback">' . esc_html__( 'Move its orders to', 'order-status-for-woocommerce' ) . '</label>' .
+				'<select id="wfwp_wcos_fallback">' . $html . '</select>';
+		}
+
+		/**
+		 * Is the option locked, i.e., available in the Pro version only.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array $option Option.
+		 *
+		 * @return bool
+		 */
+		public function is_locked( $option ) {
+			return ( ! empty( $option['custom_attributes'] ) && false !== strpos( $option['custom_attributes'], 'disabled' ) );
+		}
+
+		/**
+		 * Output header on the statuses list and the status page.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 */
+		public function output_header() {
+			$screen = get_current_screen();
+			if ( $screen && 'wfwp_wc_order_status' === $screen->post_type ) {
+				wfwp_wc_order_status()->output_header();
+			}
+		}
+
+		/**
+		 * List columns.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array $columns Columns.
+		 *
+		 * @return array
+		 */
+		public function list_columns( $columns ) {
+			$result = array();
+			unset( $columns['cb'] ); // There are no bulk actions.
+			foreach ( $columns as $key => $title ) {
+				$result[ $key ] = $title;
+				if ( 'title' === $key ) {
+					$result['wfwp_wcos_badge']  = __( 'Preview', 'order-status-for-woocommerce' );
+					$result['wfwp_wcos_slug']   = __( 'Slug', 'order-status-for-woocommerce' );
+					$result['wfwp_wcos_orders'] = __( 'Orders', 'order-status-for-woocommerce' );
+				}
+			}
+			return $result;
+		}
+
+		/**
+		 * List column.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param string $column  Column.
+		 * @param int    $post_id Post ID.
+		 */
+		public function list_column( $column, $post_id ) {
+			if ( 0 !== strpos( $column, 'wfwp_wcos_' ) ) {
+				return;
+			}
+			$status = new WFWP_WC_Shop_Order_Status( $post_id );
+			switch ( $column ) {
+				case 'wfwp_wcos_badge':
+					echo wp_kses_post( $this->get_badge_html( $status ) );
+					break;
+				case 'wfwp_wcos_slug':
+					echo '<code>' . esc_html( $status->wc_slug ) . '</code>';
+					break;
+				case 'wfwp_wcos_orders':
+					echo '<a href="' . esc_url( admin_url( 'edit.php?post_type=shop_order&post_status=' . rawurlencode( $status->wc_slug ) ) ) . '">' .
+						esc_html( number_format_i18n( wc_orders_count( $status->slug, 'shop_order' ) ) ) .
+					'</a>';
+					break;
+			}
+		}
+
+		/**
+		 * List views: link to the settings.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array $views Views.
+		 *
+		 * @return array
+		 */
+		public function list_views( $views ) {
+			$views['wfwp_wcos_settings'] = '<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=wfwp_wc_order_status' ) ) . '">' .
+				esc_html__( 'Settings', 'order-status-for-woocommerce' ) .
+			'</a>';
+			return $views;
+		}
+
+		/**
+		 * List row actions.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array   $actions Actions.
+		 * @param WP_Post $post    Post.
+		 *
+		 * @return array
+		 */
+		public function list_row_actions( $actions, $post ) {
+			return ( 'wfwp_wc_order_status' === $post->post_type ? array_intersect_key( $actions, array( 'edit' => true ) ) : $actions );
+		}
+
+		/**
+		 * Get badge html.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param WFWP_WC_Shop_Order_Status $status Status.
+		 *
+		 * @return string
+		 */
+		public function get_badge_html( $status ) {
+			return '<span class="wfwp-wcos-badge" style="color:' . esc_attr( sanitize_hex_color( $status->text_color ) ) .
+				';background-color:' . esc_attr( sanitize_hex_color( $status->bg_color ) ) . '">' .
+				esc_html( '' !== $status->title && 'auto-draft' !== get_post_status( $status->post_id ) ? $status->title : __( 'Status', 'order-status-for-woocommerce' ) ) .
+			'</span>';
+		}
+
+		/**
+		 * Escape textarea.
+		 *
+		 * The value is saved as HTML, where "&" is kept as a code. It is shown as it was typed.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param string $value Value.
+		 *
+		 * @return string
+		 */
+		public function escape_textarea( $value ) {
+			return htmlspecialchars( preg_replace( '/&amp;(?!#?[a-zA-Z0-9]+;)/', '&', $value ), ENT_QUOTES, 'UTF-8' );
+		}
+
+		/**
 		 * Get meta box allowed html.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   2.0.0
 		 *
 		 * @todo (v2.0.0) allowed html: double-check?
@@ -692,6 +1127,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 				'input'  => array(
 					'type'        => true,
 					'id'          => true,
+					'aria-label'  => true,
 					'name'        => true,
 					'style'       => true,
 					'value'       => true,
@@ -699,6 +1135,10 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 					'readonly'    => true,
 					'placeholder' => true,
 					'disabled'    => true,
+					'checked'     => true,
+				),
+				'label'  => array(
+					'for' => true,
 				),
 				'select' => array(
 					'id'       => true,
@@ -725,7 +1165,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 		/**
 		 * Save meta box.
 		 *
-		 * @version 2.0.2
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @param int $post_id Post ID.
@@ -741,24 +1181,31 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Admin' ) ) :
 				return;
 			}
 
+			// WooCommerce lets the shop edit "Pending payment" and "On hold" orders, so a new override starts the same way.
+			$is_new_editable_override = (
+				! metadata_exists( 'post', $post_id, '_is_order_editable' ) &&
+				in_array( get_post_field( 'post_name', $post_id ), array( 'pending', 'on-hold' ), true )
+			);
+
 			foreach ( $this->get_options( $post_id ) as $section_id => $section ) {
 				foreach ( $section['options'] as $option ) {
 					if (
 						'title' === $option['type'] ||
-						! empty( $option['readonly'] )
+						! empty( $option['readonly'] ) ||
+						$this->is_locked( $option )
 					) {
 						continue;
 					}
 
-					update_post_meta(
-						$post_id,
-						'_' . $option['id'],
-						(
-							isset( $_POST[ $option['id'] ] ) ?
-							wp_kses_post( wp_unslash( $_POST[ $option['id'] ] ) ) :
-							$option['default']
-						)
+					$value = (
+						isset( $_POST[ $option['id'] ] ) ?
+						wp_kses_post( wp_unslash( $_POST[ $option['id'] ] ) ) :
+						( $option['default'] ?? '' )
 					);
+					if ( 'is_order_editable' === $option['id'] && $is_new_editable_override ) {
+						$value = 'yes';
+					}
+					update_post_meta( $post_id, '_' . $option['id'], wp_slash( $value ) );
 				}
 			}
 		}

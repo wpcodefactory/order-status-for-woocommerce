@@ -2,7 +2,7 @@
 /**
  * Order Status for WooCommerce - Core Class
  *
- * @version 2.0.0
+ * @version 2.1.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 	/**
 	 * WFWP_WC_Order_Status_Core class.
 	 *
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 * @since   1.0.0
 	 */
 	class WFWP_WC_Order_Status_Core {
@@ -55,14 +55,12 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 		/**
 		 * Constructor.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @todo (dev) customizable filters priorities
 		 * @todo (dev) add "reset settings" button
-		 * @todo (feature) [!] reduce/increase stock: `wc_maybe_reduce_stock_levels` and `wc_maybe_increase_stock_levels`
 		 * @todo (feature) "status rules"
-		 * @todo (feature) "default order status"
 		 * @todo (feature) [!] "Processing" and "Complete" action buttons (list & preview) (see `woocommerce_admin_order_actions`)
 		 * @todo (feature) "delete all custom statuses" and "delete all custom statuses with fallback" button
 		 */
@@ -82,6 +80,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 			add_filter( 'bulk_actions-edit-shop_order', array( $this, 'sort_bulk_actions' ), PHP_INT_MAX );
 			add_filter( 'bulk_actions-woocommerce_page_wc-orders', array( $this, 'sort_bulk_actions' ), PHP_INT_MAX );
 			add_filter( 'woocommerce_reports_order_statuses', array( $this, 'reports' ), PHP_INT_MAX );
+			add_filter( 'woocommerce_reports_get_order_report_data_args', array( $this, 'reports_refunds' ), PHP_INT_MAX );
 
 			// Action buttons.
 			add_filter( 'woocommerce_admin_order_actions', array( $this, 'order_list_actions' ), ( PHP_INT_MAX - 1 ), 2 );
@@ -97,6 +96,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 			add_filter( 'wc_order_is_editable', array( $this, 'order_editable' ), PHP_INT_MAX, 2 );
 			add_filter( 'woocommerce_order_is_paid_statuses', array( $this, 'order_paid' ), PHP_INT_MAX );
 			add_filter( 'woocommerce_valid_order_statuses_for_payment', array( $this, 'order_valid_for_payment' ), PHP_INT_MAX );
+			add_filter( 'woocommerce_valid_order_statuses_for_payment_complete', array( $this, 'order_valid_for_payment' ), PHP_INT_MAX );
 			add_action( 'init', array( $this, 'add_order_date_paid_hooks' ) );
 			add_action( 'init', array( $this, 'add_downloadable_product_permissions_hooks' ) );
 			add_action( 'woocommerce_order_is_download_permitted', array( $this, 'order_is_download_permitted' ), 10, 2 );
@@ -330,7 +330,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 		/**
 		 * Get sorted data.
 		 *
-		 * @version 1.9.0
+		 * @version 2.1.0
 		 * @since   1.9.0
 		 *
 		 * @param array  $data      Data.
@@ -387,8 +387,11 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 				// Custom sorting.
 				case 'custom':
 					$_data       = array();
-					$sorted_data = get_option( 'wfwp_wc_order_status_sorting_custom', '' );
-					$sorted_data = array_map( 'trim', explode( PHP_EOL, $sorted_data ) );
+					$sorted_data = (string) get_option( $option . '_custom', '' );
+					if ( '' === trim( $sorted_data ) ) {
+						$sorted_data = (string) get_option( 'wfwp_wc_order_status_sorting_custom', '' );
+					}
+					$sorted_data = array_map( 'trim', preg_split( '/\R/', $sorted_data ) );
 					foreach ( $sorted_data as $status ) {
 						if ( 'order_actions' === $data_type ) {
 							$status = substr( $status, 3 );
@@ -624,12 +627,16 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 		/**
 		 * Reports.
 		 *
-		 * @version 1.3.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @param array $statuses Statuses.
 		 */
 		public function reports( $statuses ) {
+			// Queries for refunds only must stay as they are.
+			if ( ! is_array( $statuses ) || ! in_array( 'completed', $statuses, true ) ) {
+				return $statuses;
+			}
 			foreach ( $this->get_statuses() as $status ) {
 				if ( $status->is_override() ) {
 					continue;
@@ -642,9 +649,26 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 		}
 
 		/**
+		 * Reports: partial refunds of the orders with custom statuses.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @param array $args Report query arguments.
+		 *
+		 * @return array
+		 */
+		public function reports_refunds( $args ) {
+			if ( ! empty( $args['parent_order_status'] ) && is_array( $args['parent_order_status'] ) ) {
+				$args['parent_order_status'] = $this->reports( $args['parent_order_status'] );
+			}
+			return $args;
+		}
+
+		/**
 		 * Bulk actions.
 		 *
-		 * @version 1.3.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @see https://make.wordpress.org/core/2016/10/04/custom-bulk-actions/
@@ -659,7 +683,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 					$bulk_actions[ 'mark_' . $status->slug ] = sprintf(
 						/* Translators: %s: Status title. */
 						__( 'Change status to %s', 'order-status-for-woocommerce' ),
-						$status->title
+						esc_html( $status->title )
 					);
 				} elseif (
 					$status->is_override() &&
@@ -691,7 +715,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 		/**
 		 * Register custom post statuses.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @see https://developer.wordpress.org/reference/functions/register_post_status/
@@ -709,8 +733,8 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 						'show_in_admin_all_list'    => true,
 						'show_in_admin_status_list' => true,
 						'label_count'               => _n_noop(
-							$status->title . ' <span class="count">(%s)</span>', // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralSingular
-							$status->title . ' <span class="count">(%s)</span>', // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralPlural
+							esc_html( $status->title ) . ' <span class="count">(%s)</span>', // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralSingular
+							esc_html( $status->title ) . ' <span class="count">(%s)</span>', // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralPlural
 							'order-status-for-woocommerce'
 						),
 					)
@@ -721,12 +745,11 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 		/**
 		 * Create order status post type.
 		 *
-		 * @version 1.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @see https://developer.wordpress.org/reference/functions/register_post_type/
 		 *
-		 * @todo (dev) re-check `capabilities` and `capability_type`
 		 */
 		public function create_order_status_post_type() {
 			register_post_type(
@@ -755,6 +778,22 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Core' ) ) :
 					'show_in_menu'       => false,
 					'query_var'          => false,
 					'map_meta_cap'       => true,
+					'capabilities'       => array_fill_keys(
+						array(
+							'create_posts',
+							'edit_posts',
+							'edit_others_posts',
+							'edit_private_posts',
+							'edit_published_posts',
+							'publish_posts',
+							'read_private_posts',
+							'delete_posts',
+							'delete_others_posts',
+							'delete_private_posts',
+							'delete_published_posts',
+						),
+						'manage_woocommerce'
+					),
 					'has_archive'        => false,
 					'hierarchical'       => false,
 					'menu_position'      => null,

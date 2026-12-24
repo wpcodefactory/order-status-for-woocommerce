@@ -2,7 +2,7 @@
 /**
  * Order Status for WooCommerce - Options
  *
- * @version 2.0.0
+ * @version 2.1.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -29,7 +29,7 @@ return apply_filters(
 		),
 		'styling_options'        => array(
 			'title'   => __( 'Styling Options', 'order-status-for-woocommerce' ),
-			'desc'    => __( 'Styling options are visible in "Status" column and on order preview page.', 'order-status-for-woocommerce' ),
+			'desc'    => __( 'Styling options are visible in "Status" column and on order preview page.', 'order-status-for-woocommerce' ) . ' %badge%',
 			'options' => array(
 				'text_color' => array(
 					'title'   => __( 'Text color', 'order-status-for-woocommerce' ),
@@ -61,6 +61,7 @@ return apply_filters(
 				'is_report'      => array(
 					'title'   => __( 'Add to reports', 'order-status-for-woocommerce' ),
 					'id'      => 'is_report',
+					'help'    => __( 'Count these orders in "WooCommerce > Reports". "Analytics" has its own list of statuses in its settings.', 'order-status-for-woocommerce' ),
 					'type'    => 'select',
 					'default' => 'yes',
 					'options' => array(
@@ -72,6 +73,11 @@ return apply_filters(
 		),
 		'action_buttons_options' => array(
 			'title'   => __( 'Action Buttons Options', 'order-status-for-woocommerce' ),
+			'desc'    => sprintf(
+				/* Translators: %s: Settings link. */
+				__( 'To show the "Processing" and "Complete" buttons for orders with this status, see %s.', 'order-status-for-woocommerce' ),
+				'<a href="' . admin_url( 'admin.php?page=wc-settings&tab=wfwp_wc_order_status' ) . '">' . __( 'Settings', 'order-status-for-woocommerce' ) . '</a>'
+			),
 			'options' => array(
 				'is_order_list_action'     => array(
 					'title'   => __( 'Add to order list action buttons', 'order-status-for-woocommerce' ),
@@ -92,6 +98,7 @@ return apply_filters(
 						' <span class="view %slug%"></span>'
 					),
 					'id'      => 'order_list_icon',
+					'help'    => __( 'Open the icon list, and copy the code under the icon.', 'order-status-for-woocommerce' ),
 					'type'    => 'text',
 					'default' => 'e011',
 				),
@@ -125,6 +132,7 @@ return apply_filters(
 				'is_order_editable'          => array(
 					'title'   => __( 'Is order editable', 'order-status-for-woocommerce' ),
 					'id'      => 'is_order_editable',
+					'help'    => __( 'Items and prices can be changed in the order. WooCommerce allows it for "Pending payment" and "On hold" only.', 'order-status-for-woocommerce' ),
 					'type'    => 'select',
 					'default' => 'no',
 					'options' => array(
@@ -135,6 +143,7 @@ return apply_filters(
 				'is_order_paid'              => array(
 					'title'   => __( 'Is order paid', 'order-status-for-woocommerce' ),
 					'id'      => 'is_order_paid',
+					'help'    => __( 'Use it for statuses after the payment, for example "Packed".', 'order-status-for-woocommerce' ),
 					'type'    => 'select',
 					'default' => 'no',
 					'options' => array(
@@ -145,6 +154,7 @@ return apply_filters(
 				'is_order_valid_for_payment' => array(
 					'title'   => __( 'Is order valid for payment', 'order-status-for-woocommerce' ),
 					'id'      => 'is_order_valid_for_payment',
+					'help'    => __( 'Customers can pay for the order. After the payment, it changes to "Processing" or "Completed".', 'order-status-for-woocommerce' ),
 					'type'    => 'select',
 					'default' => 'no',
 					'options' => array(
@@ -165,12 +175,26 @@ return apply_filters(
 				'do_download_permissions'    => array(
 					'title'   => __( 'Download permissions', 'order-status-for-woocommerce' ),
 					'id'      => 'do_download_permissions',
+					'help'    => __( 'Customers can download the files they bought.', 'order-status-for-woocommerce' ),
 					'type'    => 'select',
 					'default' => 'no',
 					'options' => array(
 						'no'  => __( 'No', 'order-status-for-woocommerce' ),
 						'yes' => __( 'Yes', 'order-status-for-woocommerce' ),
 					),
+				),
+				'stock_action'               => array(
+					'title'             => __( 'Stock', 'order-status-for-woocommerce' ),
+					'id'                => 'stock_action',
+					'help'              => __( 'What happens to the stock of the ordered products when an order gets this status. It is never taken twice.', 'order-status-for-woocommerce' ),
+					'type'              => 'select',
+					'default'           => 'none',
+					'options'           => array(
+						'none'     => __( 'No change', 'order-status-for-woocommerce' ),
+						'reduce'   => __( 'Take from stock', 'order-status-for-woocommerce' ),
+						'increase' => __( 'Give back to stock', 'order-status-for-woocommerce' ),
+					),
+					'custom_attributes' => apply_filters( 'wfwp_wc_order_status_settings', 'disabled="disabled"' ),
 				),
 			),
 		),
@@ -179,9 +203,11 @@ return apply_filters(
 			'desc'    =>
 				apply_filters(
 					'wfwp_wc_order_status_settings',
-					'<div style="padding:10px; background-color: #f0f0f0; font-weight: bold; margin-bottom: 5px; display: block;">' .
-						'&#x26A0; Emails are available in <a target="_blank" href="https://wpfactory.com/item/order-status-for-woocommerce/">Order Status for WooCommerce Pro version</a> only.' .
-					'</div>'
+					'<div class="wfwp-wcos-pro-head"><span>' .
+						__( 'Send your own email to the customer or to your team when an order gets this status.', 'order-status-for-woocommerce' ) .
+					'</span> <a class="button" target="_blank" href="https://wpfactory.com/item/order-status-for-woocommerce/">' .
+						__( 'Unlock with Pro', 'order-status-for-woocommerce' ) .
+					'</a></div>'
 				) .
 				sprintf(
 					/* Translators: %s: Placeholder list. */
@@ -228,6 +254,8 @@ return apply_filters(
 				'email_address' => array(
 					'title'             => __( 'Email address', 'order-status-for-woocommerce' ),
 					'id'                => 'email_address',
+					/* Translators: %customer% is a placeholder, please do not translate it. */
+					'help'              => __( 'Use %customer% for the customer. If it is empty, the email goes to the shop admin only. Separate addresses with commas.', 'order-status-for-woocommerce' ),
 					'type'              => 'text',
 					'css'               => 'width:100%',
 					'default'           => '',
@@ -286,6 +314,18 @@ return apply_filters(
 					),
 					'custom_attributes' => apply_filters( 'wfwp_wc_order_status_settings', 'disabled="disabled"' ),
 				),
+				'email_line_breaks' => array(
+					'title'             => __( 'Keep line breaks in the content', 'order-status-for-woocommerce' ),
+					'id'                => 'email_line_breaks',
+					'help'              => __( 'Turn it on if you write plain text. Turn it off if your content is HTML.', 'order-status-for-woocommerce' ),
+					'type'              => 'select',
+					'default'           => 'no',
+					'options'           => array(
+						'no'  => __( 'No', 'order-status-for-woocommerce' ),
+						'yes' => __( 'Yes', 'order-status-for-woocommerce' ),
+					),
+					'custom_attributes' => apply_filters( 'wfwp_wc_order_status_settings', 'disabled="disabled"' ),
+				),
 			),
 		),
 		'admin_note'             => array(
@@ -303,40 +343,23 @@ return apply_filters(
 		),
 		'actions'                => array(
 			'title'   => __( 'Actions', 'order-status-for-woocommerce' ),
-			'desc'    => '<p>' . implode(
-				'</p><p>',
-				array(
-					'<a' .
-						' style="font-style:normal; color:#a00;"' .
-						' href="' . wp_nonce_url(
-							admin_url( '?wfwp_wcos_delete=__wfwp_wcos_post_id__' ),
-							'delete',
-							'wfwp_wcos_nonce'
-						) . '"' .
-						' onclick="return confirm(\'' . __( 'Are you sure?', 'order-status-for-woocommerce' ) . '\')"' .
-					'>' .
-						__( 'Delete status', 'order-status-for-woocommerce' ) .
-					'</a>',
-					'<a' .
-						' style="font-style:normal; color:#a00;"' .
-						' href="' . wp_nonce_url(
-							admin_url( '?wfwp_wcos_delete_fallback=__wfwp_wcos_post_id__&wfwp_wcos_delete_fallback_status=on-hold' ),
-							'delete_fallback',
-							'wfwp_wcos_nonce'
-						) . '"' .
-						' onclick="return confirm(\'' . __( 'Are you sure?', 'order-status-for-woocommerce' ) . '\')"' .
-					'>' .
-						__( 'Delete status with fallback', 'order-status-for-woocommerce' ) .
-					'</a>',
-					'<a' .
-						' style="font-style:normal;"' .
-						' href="' . admin_url( 'edit.php?post_status=wc-%slug%&post_type=shop_order' ) . '"' .
-						' target="_blank"' .
-					'>' .
-						__( 'View orders', 'order-status-for-woocommerce' ) .
-					'</a>',
-				)
-			) . '</p>',
+			'desc'    => '<p>%orders% ' .
+				'<a href="' . admin_url( 'edit.php?post_status=wc-%slug%&post_type=shop_order' ) . '" target="_blank">' .
+					__( 'View orders', 'order-status-for-woocommerce' ) .
+				'</a></p>' .
+				'<p><a class="wfwp-wcos-delete"' .
+					' href="' . admin_url( '?wfwp_wcos_delete=__wfwp_wcos_post_id__&wfwp_wcos_nonce=%delete_nonce%' ) . '"' .
+					' onclick="return confirm(\'%delete_confirm%\')"' .
+				'>' .
+					__( 'Delete status', 'order-status-for-woocommerce' ) .
+				'</a></p>',
+			'fallback_desc' => '<p>%fallback%</p>' .
+				'<p><a class="wfwp-wcos-delete" id="wfwp_wcos_delete_fallback"' .
+					' href="' . admin_url( '?wfwp_wcos_delete_fallback=__wfwp_wcos_post_id__&wfwp_wcos_delete_fallback_status=on-hold&wfwp_wcos_nonce=%delete_fallback_nonce%' ) . '"' .
+					' onclick="return confirm(\'' . esc_js( __( 'Are you sure?', 'order-status-for-woocommerce' ) ) . '\')"' .
+				'>' .
+					__( 'Delete status with fallback', 'order-status-for-woocommerce' ) .
+				'</a></p>',
 			'context' => 'side',
 			'options' => array(),
 		),

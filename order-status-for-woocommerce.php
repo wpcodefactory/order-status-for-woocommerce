@@ -3,7 +3,7 @@
  * Plugin Name: Additional Custom Order Status for WooCommerce
  * Plugin URI: https://wpfactory.com/item/order-status-for-woocommerce/
  * Description: Manage order statuses in WooCommerce. Beautifully.
- * Version: 2.0.2
+ * Version: 2.1.0
  * Author: WPFactory
  * Author URI: https://wpfactory.com
  * Requires PHP: 7.4
@@ -51,7 +51,7 @@ if ( 'order-status-for-woocommerce.php' === basename( __FILE__ ) ) {
  * @version 1.0.0
  * @since   1.0.0
  */
-defined( 'WFWP_WC_ORDER_STATUS_VERSION' ) || define( 'WFWP_WC_ORDER_STATUS_VERSION', '2.0.2' );
+defined( 'WFWP_WC_ORDER_STATUS_VERSION' ) || define( 'WFWP_WC_ORDER_STATUS_VERSION', '2.1.0' );
 
 /**
  * WFWP_WC_ORDER_STATUS_FILE constant.

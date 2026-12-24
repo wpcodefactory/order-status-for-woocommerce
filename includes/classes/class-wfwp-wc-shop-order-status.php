@@ -2,7 +2,7 @@
 /**
  * Order Status for WooCommerce - Status Class
  *
- * @version 2.0.0
+ * @version 2.1.0
  * @since   1.0.0
  *
  * @author WPFactory
@@ -17,7 +17,7 @@ if ( ! class_exists( 'WFWP_WC_Shop_Order_Status' ) ) :
 	/**
 	 * WFWP_WC_Shop_Order_Status class.
 	 *
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 * @since   1.0.0
 	 */
 	class WFWP_WC_Shop_Order_Status {
@@ -198,6 +198,26 @@ if ( ! class_exists( 'WFWP_WC_Shop_Order_Status' ) ) :
 		public $admin_note;
 
 		/**
+		 * Stock action.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @var string
+		 */
+		public $stock_action;
+
+		/**
+		 * Keep line breaks in the email.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @var bool
+		 */
+		public $email_line_breaks;
+
+		/**
 		 * Private data.
 		 *
 		 * @version 1.3.0
@@ -210,7 +230,7 @@ if ( ! class_exists( 'WFWP_WC_Shop_Order_Status' ) ) :
 		/**
 		 * Constructor.
 		 *
-		 * @version 2.0.0
+		 * @version 2.1.0
 		 * @since   1.0.0
 		 *
 		 * @param int|bool $post_id Post ID (default: false).
@@ -224,7 +244,7 @@ if ( ! class_exists( 'WFWP_WC_Shop_Order_Status' ) ) :
 
 			// General data.
 			$this->post_id = ( $post_id ? $post_id : get_the_ID() );
-			$this->title   = get_the_title( $this->post_id );
+			$this->title   = $this->get_title();
 			$this->slug    = get_post_field( 'post_name', get_post( $this->post_id ) );
 			$this->wc_slug = 'wc-' . $this->slug;
 
@@ -255,6 +275,20 @@ if ( ! class_exists( 'WFWP_WC_Shop_Order_Status' ) ) :
 
 			// Do action.
 			do_action( 'wfwp_wc_shop_order_status_init', $this );
+		}
+
+		/**
+		 * Get title. Without HTML codes, so it is readable in email subjects as well.
+		 *
+		 * @version 2.1.0
+		 * @since   2.1.0
+		 *
+		 * @return string
+		 */
+		public function get_title() {
+			$title   = get_the_title( $this->post_id );
+			$decoded = html_entity_decode( $title, ENT_QUOTES, 'UTF-8' );
+			return ( $decoded !== $title ? wp_strip_all_tags( $decoded ) : $title );
 		}
 
 		/**

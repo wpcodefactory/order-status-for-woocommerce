@@ -1,0 +1,610 @@
+/**
+ * Order Status for WooCommerce - Light Style CSS
+ *
+ * Loaded on the plugin's own pages only: settings tab, status list, and status edit page.
+ *
+ * @version 2.1.0
+ * @since   2.1.0
+ *
+ * @author WPFactory
+ */
+
+body {
+	--wfwp-wcos-accent: var(--wp-admin-theme-color, #2271b1);
+	--wfwp-wcos-line: #e0e0e0;
+}
+
+.wfwp-wcos {
+	clear: both;
+	max-width: 1000px;
+	padding-top: 12px;
+}
+
+/* The bar at the top: as wide as the page, right under the admin bar. */
+.wfwp-wcos-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 14px;
+	box-sizing: border-box;
+	padding: 14px 22px;
+	border-bottom: 1px solid var(--wfwp-wcos-line);
+	background: #fff;
+}
+
+.wfwp-wcos-header.has-tabs {
+	padding-bottom: 0;
+}
+
+.post-type-wfwp_wc_order_status .wfwp-wcos-header {
+	margin-inline-start: -20px;
+}
+
+.wfwp-wcos-header img {
+	flex: none;
+	width: 40px;
+	height: 40px;
+}
+
+.wfwp-wcos-header__name {
+	flex: 1;
+	min-width: 0;
+}
+
+.wfwp-wcos-header__name h1,
+.wfwp-wcos-header__name a {
+	display: block;
+	margin: 0;
+	padding: 0;
+	color: #1d2327;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-decoration: none;
+}
+
+.wfwp-wcos-header__name a:hover {
+	color: var(--wfwp-wcos-accent);
+}
+
+.wfwp-wcos-header__name span {
+	display: block;
+	color: #646970;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.wfwp-wcos-header__links {
+	display: flex;
+	flex: none;
+	gap: 20px;
+}
+
+.wfwp-wcos-header__links a {
+	text-decoration: none;
+}
+
+.wfwp-wcos-header__links a:hover {
+	text-decoration: underline;
+}
+
+/* The sections. */
+.wfwp-wcos-header__tabs {
+	display: flex;
+	flex-basis: 100%;
+	flex-wrap: wrap;
+	column-gap: 22px;
+	min-width: 0;
+	margin-top: 8px;
+}
+
+.wfwp-wcos-header__tabs a {
+	margin-bottom: -1px;
+	padding: 9px 0;
+	border-bottom: 3px solid transparent;
+	color: #50575e;
+	font-size: 13px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.wfwp-wcos-header__tabs a:hover {
+	color: var(--wfwp-wcos-accent);
+}
+
+.wfwp-wcos-header__tabs a.current {
+	border-color: var(--wfwp-wcos-accent);
+	color: #1d2327;
+	font-weight: 600;
+}
+
+/* Cards. */
+.wfwp-wcos-card {
+	box-sizing: border-box;
+	margin: 0 0 20px;
+	border: 1px solid var(--wfwp-wcos-line);
+	border-radius: 8px;
+	background: #fff;
+}
+
+.wfwp-wcos-card > h2 {
+	margin: 0;
+	padding: 16px 24px;
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.wfwp-wcos-card > div[id$="-description"] {
+	margin-top: -10px;
+	padding: 0 24px 16px;
+	color: #50575e;
+}
+
+.wfwp-wcos-card > div[id$="-description"] > p {
+	max-width: 760px;
+	margin: 0 0 6px;
+}
+
+.wfwp-wcos-card > div[id$="-description"] pre {
+	overflow-x: auto;
+}
+
+.wfwp-wcos-card .form-table {
+	margin: 0;
+	border-top: 1px solid var(--wfwp-wcos-line);
+}
+
+.wfwp-wcos-card .form-table:not(:has(tr)) {
+	display: none;
+}
+
+.wfwp-wcos-card .form-table th {
+	width: 220px;
+	padding: 18px 16px 18px 24px;
+	font-weight: 500;
+}
+
+.wfwp-wcos-card .form-table td.forminp {
+	padding: 14px 24px 14px 0;
+}
+
+.wfwp-wcos-card .form-table tr + tr > * {
+	border-top: 1px solid #f0f0f0;
+}
+
+.wfwp-wcos-card .form-table p.description {
+	margin: 6px 0 0;
+	font-size: 13px;
+}
+
+.wfwp-wcos-card .form-table input[type="text"],
+.wfwp-wcos-card .form-table textarea {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.wfwp-wcos-card .form-table fieldset {
+	margin: 0;
+	padding: 0;
+}
+
+.wfwp-wcos-card .form-table fieldset + fieldset {
+	margin-top: 4px;
+}
+
+.wfwp-wcos-card .form-table fieldset label {
+	margin: 0 !important;
+}
+
+/* Yes or no. It is WooCommerce's own checkbox. */
+.wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"]),
+input.wfwp-wcos-switch[type="checkbox"] {
+	position: relative;
+	box-sizing: border-box;
+	width: 36px;
+	min-width: 36px;
+	height: 20px;
+	margin: 4px 6px 4px 0;
+	border: 1px solid #757575;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: none;
+	vertical-align: middle;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+
+.wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"])::before,
+input.wfwp-wcos-switch[type="checkbox"]::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	float: none;
+	width: 12px;
+	height: 12px;
+	margin: 0;
+	border-radius: 50%;
+	background: #757575;
+	transition: transform 0.15s;
+}
+
+.wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"]):checked,
+input.wfwp-wcos-switch[type="checkbox"]:checked {
+	border-color: var(--wfwp-wcos-accent);
+	background: var(--wfwp-wcos-accent);
+}
+
+.wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"]):checked::before,
+input.wfwp-wcos-switch[type="checkbox"]:checked::before {
+	background: #fff;
+	transform: translateX(16px);
+}
+
+.rtl .wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"]),
+.rtl input.wfwp-wcos-switch[type="checkbox"] {
+	margin: 4px 0 4px 6px;
+}
+
+.rtl .wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"])::before,
+.rtl input.wfwp-wcos-switch[type="checkbox"]::before {
+	right: 3px;
+	left: auto;
+}
+
+.rtl .wfwp-wcos td.forminp-checkbox input[type="checkbox"]:not([id$="_reset"]):checked::before,
+.rtl input.wfwp-wcos-switch[type="checkbox"]:checked::before {
+	transform: translateX(-16px);
+}
+
+.wfwp-wcos td.forminp-checkbox input[type="checkbox"]:focus-visible,
+input.wfwp-wcos-switch[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--wfwp-wcos-accent);
+	outline-offset: 2px;
+}
+
+.wfwp-wcos td.forminp-checkbox input[type="checkbox"]:disabled,
+input.wfwp-wcos-switch[type="checkbox"]:disabled {
+	opacity: 0.45;
+}
+
+/* The button that saves stays in view. */
+#mainform > p.submit {
+	position: sticky;
+	z-index: 10;
+	bottom: 0;
+	margin: 0;
+	padding: 12px 0;
+	background: #f0f0f1;
+	box-shadow: 0 -1px 0 #e0e0e0;
+}
+
+/* Options that are only in Pro. */
+.wfwp-wcos-pro-badge {
+	display: inline-block;
+	margin-inline-start: 4px;
+	padding: 0 8px;
+	border-radius: 10px;
+	background: var(--wfwp-wcos-accent);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-decoration: none;
+	vertical-align: 1px;
+}
+
+a.wfwp-wcos-pro-badge:hover,
+a.wfwp-wcos-pro-badge:focus {
+	color: #fff;
+}
+
+.wfwp-wcos-card.is-pro {
+	border-color: var(--wfwp-wcos-accent);
+}
+
+.wfwp-wcos-pro-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding: 14px 24px;
+	border-radius: 7px;
+	background: #f0f6fc;
+	background: color-mix(in srgb, var(--wfwp-wcos-accent) 7%, #fff);
+}
+
+.wfwp-wcos-pro-head h2 {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.wfwp-wcos-pro-head p {
+	margin: 6px 0 0;
+	color: #50575e;
+}
+
+.wfwp-wcos-pro-head .button {
+	flex-shrink: 0;
+}
+
+/* A box next to the settings. */
+.wfwp-wcos.has-pro-box {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 20px;
+	align-items: start;
+	max-width: 1300px;
+}
+
+.wfwp-wcos.has-pro-box > .wfwp-wcos-main {
+	grid-row: 1;
+	grid-column: 1;
+	min-width: 0;
+}
+
+.wfwp-wcos-pro-box {
+	position: sticky;
+	top: 52px;
+	grid-row: 1;
+	grid-column: 2;
+	padding: 20px 24px 24px;
+	border-top: 4px solid var(--wfwp-wcos-accent);
+}
+
+.wfwp-wcos-pro-box > h2 {
+	margin: 0 0 12px;
+	padding: 0;
+	font-size: 16px;
+}
+
+.wfwp-wcos-pro-box ul {
+	margin: 0 0 16px;
+}
+
+.wfwp-wcos-pro-box li {
+	position: relative;
+	margin: 0 0 10px;
+	padding-inline-start: 24px;
+	line-height: 1.45;
+}
+
+.wfwp-wcos-pro-box li::before {
+	content: "\f147";
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
+	color: var(--wfwp-wcos-accent);
+	font: 20px/1 dashicons;
+}
+
+/* Custom sorting lists are shown only when they are used. */
+.wfwp-wcos-card tr:has(select[id^="wfwp_wc_order_status_sorting"] option:checked:not([value="custom"])) + tr {
+	display: none;
+}
+
+/* Status edit page. */
+.post-type-wfwp_wc_order_status .postbox {
+	border: 1px solid var(--wfwp-wcos-line);
+	border-radius: 8px;
+	box-shadow: none;
+}
+
+.post-type-wfwp_wc_order_status .postbox-header {
+	border-bottom-color: var(--wfwp-wcos-line);
+}
+
+.post-type-wfwp_wc_order_status #advanced-sortables .postbox-header .hndle {
+	justify-content: flex-start;
+	padding-left: 16px;
+	font-size: 15px;
+}
+
+.post-type-wfwp_wc_order_status #advanced-sortables .postbox .inside {
+	margin: 0;
+	padding: 0;
+}
+
+.wfwp-wcos-desc {
+	color: #50575e;
+	line-height: 1.6;
+}
+
+.post-type-wfwp_wc_order_status #advanced-sortables .wfwp-wcos-desc {
+	padding: 12px 16px;
+	border-bottom: 1px solid #f0f0f0;
+}
+
+.wfwp-wcos-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wfwp-wcos-table tr + tr > * {
+	border-top: 1px solid #f0f0f0;
+}
+
+.wfwp-wcos-table th {
+	width: 30%;
+	padding: 14px 16px;
+	font-weight: 500;
+	text-align: start;
+	vertical-align: top;
+}
+
+.wfwp-wcos-table td {
+	padding: 10px 16px;
+}
+
+.wfwp-wcos-table p.description {
+	margin: 4px 0 0;
+	font-size: 13px;
+}
+
+.wfwp-wcos-table textarea,
+.wfwp-wcos-table input[type="text"] {
+	max-width: 100%;
+}
+
+.wfwp-wcos-table input[type="color"] {
+	width: 48px;
+	height: 30px;
+	padding: 2px;
+}
+
+#side-sortables .wfwp-wcos-table td {
+	padding: 0;
+}
+
+.wfwp-wcos-delete,
+.wfwp-wcos-delete:hover {
+	color: #b32d2e;
+}
+
+#wfwp_wcos_fallback {
+	display: block;
+	width: 100%;
+	margin-top: 4px;
+}
+
+.wfwp-wcos-badge {
+	display: inline-block;
+	padding: 0 10px;
+	border-radius: 4px;
+	line-height: 28px;
+	white-space: nowrap;
+}
+
+/* Section that is only in Pro. */
+.post-type-wfwp_wc_order_status .postbox:has(.wfwp-wcos-pro-head) {
+	border-color: var(--wfwp-wcos-accent);
+}
+
+.postbox .wfwp-wcos-pro-head {
+	margin: -12px -16px 12px;
+	border-radius: 0;
+}
+
+/* The box with the button that saves stays in view. */
+@media screen and (min-width: 851px) {
+
+	.post-type-wfwp_wc_order_status #poststuff #postbox-container-1 {
+		position: sticky;
+		top: 46px;
+	}
+}
+
+/* Status list. */
+.post-type-wfwp_wc_order_status .wp-list-table .column-wfwp_wcos_orders {
+	width: 90px;
+}
+
+@media screen and (max-width: 1200px) {
+
+	.wfwp-wcos.has-pro-box {
+		display: block;
+		max-width: 1000px;
+	}
+
+	.wfwp-wcos-pro-box {
+		position: static;
+	}
+
+	.wfwp-wcos-pro-box ul {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		column-gap: 24px;
+	}
+}
+
+@media screen and (max-width: 782px) {
+
+	.wfwp-wcos-header {
+		padding: 12px 16px;
+	}
+
+	.post-type-wfwp_wc_order_status .wfwp-wcos-header {
+		margin-inline-start: -10px;
+	}
+
+	.wfwp-wcos-header__links {
+		box-sizing: border-box;
+		flex-basis: 100%;
+		margin-top: 6px;
+		padding-inline-start: 54px;
+	}
+
+	.wfwp-wcos-header__tabs {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+	}
+
+	.wfwp-wcos-header__tabs a {
+		margin-bottom: 0;
+	}
+
+	.wfwp-wcos-card > h2 {
+		padding: 14px 16px;
+	}
+
+	.wfwp-wcos-card > div[id$="-description"] {
+		padding: 0 16px 14px;
+	}
+
+	.wfwp-wcos-card .form-table th {
+		width: auto;
+		padding: 14px 16px 4px;
+	}
+
+	.wfwp-wcos-card .form-table td.forminp {
+		padding: 4px 16px 14px;
+	}
+
+	.wfwp-wcos-card .form-table tr > td {
+		border-top: 0 !important;
+	}
+
+	.wfwp-wcos-pro-head {
+		display: block;
+		padding: 14px 16px;
+	}
+
+	.wfwp-wcos-pro-head .button {
+		margin-top: 10px;
+	}
+
+	.wfwp-wcos-pro-box > h2 {
+		padding: 0;
+	}
+
+	.wfwp-wcos-pro-box ul {
+		display: block;
+	}
+
+	.wfwp-wcos-table th,
+	.wfwp-wcos-table td {
+		display: block;
+		width: auto;
+	}
+
+	.wfwp-wcos-table th {
+		padding-bottom: 0;
+	}
+
+	.wfwp-wcos-table tr > td {
+		padding-top: 6px;
+		border-top: 0 !important;
+	}
+}
+
+/* On phones WordPress leaves the space for the admin bar under the header, so it goes above it. */
+@media screen and (max-width: 600px) {
+
+	.post-type-wfwp_wc_order_status #wpcontent {
+		padding-top: 46px;
+	}
+
+	.post-type-wfwp_wc_order_status #wpbody {
+		padding-top: 0;
+	}
+}
