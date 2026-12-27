@@ -2,7 +2,7 @@
 Contributors: wpcodefactory, anbinder, karzin, omardabbas
 Tags: woocommerce, status, order status, custom order status, ecommerce
 Tested up to: 7.2
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -48,6 +48,10 @@ You can also:
 3. Start by adding your statuses in "WooCommerce > Order Status". Settings are in "WPFactory > Order Status".
 
 == Changelog ==
+
+= 2.1.1 - 28/12/2026 =
+* Fix - Payment Methods - Bank details and check instructions were missing in the customer emails when a new order started in a custom status.
+* Dev - WPFactory Key Manager - Library updated (to v1.1.3).
 
 = 2.1.0 - 24/12/2026 =
 * Feature - "Payment Methods" section added: status of new orders by payment method.

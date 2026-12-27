@@ -4,7 +4,7 @@
  *
  * Status of a new order by payment method.
  *
- * @version 2.1.0
+ * @version 2.1.1
  * @since   2.1.0
  *
  * @author WPFactory
@@ -19,7 +19,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Payment_Methods' ) ) :
 	/**
 	 * WFWP_WC_Order_Status_Payment_Methods class.
 	 *
-	 * @version 2.1.0
+	 * @version 2.1.1
 	 * @since   2.1.0
 	 */
 	class WFWP_WC_Order_Status_Payment_Methods {
@@ -47,7 +47,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Payment_Methods' ) ) :
 		/**
 		 * Constructor.
 		 *
-		 * @version 2.1.0
+		 * @version 2.1.1
 		 * @since   2.1.0
 		 */
 		public function __construct() {
@@ -59,6 +59,7 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Payment_Methods' ) ) :
 			// Paid later: bank transfer, check, cash on delivery, and gateways that work the same way.
 			foreach ( array_keys( $methods ) as $method ) {
 				add_filter( 'woocommerce_' . $method . '_process_payment_order_status', array( $this, 'offline_status' ), PHP_INT_MAX, 2 );
+				add_filter( 'woocommerce_' . $method . '_email_instructions_order_status', array( $this, 'instructions_status' ), 10, 2 );
 			}
 
 			// Paid at once.
@@ -105,6 +106,32 @@ if ( ! class_exists( 'WFWP_WC_Order_Status_Payment_Methods' ) ) :
 		 */
 		public function offline_status( $status, $order = null ) {
 			return ( $order instanceof WC_Order ? $this->get_status( $status, $order ) : $status );
+		}
+
+		/**
+		 * Instructions status.
+		 *
+		 * WooCommerce adds the bank details and the check instructions to the emails of "On hold" orders only.
+		 * They are also needed when the order starts in a custom status.
+		 *
+		 * @version 2.1.1
+		 * @since   2.1.1
+		 *
+		 * @param string|array  $statuses Status, or statuses, of the orders with instructions in the emails.
+		 * @param WC_Order|null $order    Order.
+		 *
+		 * @return string|array
+		 */
+		public function instructions_status( $statuses, $order = null ) {
+			if ( ! $order instanceof WC_Order ) {
+				return $statuses;
+			}
+			$methods = (array) get_option( 'wfwp_wc_order_status_payment_methods', array() );
+			$status  = ( $methods[ $order->get_payment_method() ] ?? '' );
+			if ( ! $status || in_array( $status, array( 'pending', 'processing', 'on-hold', 'completed' ), true ) ) {
+				return $statuses; // WooCommerce statuses work as usual.
+			}
+			return array_merge( (array) $statuses, array( $status ) );
 		}
 
 		/**
